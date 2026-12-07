@@ -1,4 +1,4 @@
-"""Monetization & Rate Limiting for NetOps API Gateway v1.1.0"""
+"""Monetization & Rate Limiting for NetOps API Gateway v1.2.0"""
 
 import os
 import time
@@ -19,7 +19,8 @@ PRO_LIMIT = 5000  # requests per hour
 WINDOW_SECONDS = 3600  # 1 hour
 GUMROAD_VERIFY_URL = "https://api.gumroad.com/v2/licenses/verify"
 GUMROAD_CACHE_TTL = 900  # 15 minutes
-UPGRADE_URL = "https://pablian.gumroad.com/l/dtczmd"
+DEFAULT_GUMROAD_PRODUCT_PERMALINKS = "loollg,dtczmd,scdaox,anqgmw"
+UPGRADE_URL = os.getenv("NETOPS_UPGRADE_URL", "https://pablian.gumroad.com/l/loollg")
 
 
 @dataclass
@@ -193,37 +194,73 @@ def verify_pro_key_via_env(key: str) -> bool:
     return key in valid_keys
 
 
-async def verify_pro_key_via_gumroad(key: str) -> bool:
-    """Verify license key via Gumroad API."""
-    product_permalink = os.getenv("GUMROAD_PRODUCT_PERMALINK", "dtczmd")
-    product_id = os.getenv("GUMROAD_PRODUCT_ID")
+def get_gumroad_product_permalinks() -> list[str]:
+    """Return ordered list of Gumroad product permalinks accepted for Pro tier."""
+    raw = os.getenv("GUMROAD_PRODUCT_PERMALINKS")
+    if raw is None or not raw.strip():
+        raw = os.getenv("GUMROAD_PRODUCT_PERMALINK")
+    if raw is None or not raw.strip():
+        raw = DEFAULT_GUMROAD_PRODUCT_PERMALINKS
+    return [p.strip() for p in raw.split(",") if p.strip()]
 
-    data = {
-        "product_permalink": product_permalink,
-        "license_key": key,
-        "increment_uses_count": "false",
-    }
-    if product_id:
-        data["product_id"] = product_id
 
-    async with httpx.AsyncClient(timeout=5.0) as client:
-        try:
-            resp = await client.post(GUMROAD_VERIFY_URL, data=data)
-            resp.raise_for_status()
-            result = resp.json()
-        except Exception:
-            return False
+def get_gumroad_product_ids() -> list[str]:
+    """Return optional ordered list of Gumroad product IDs accepted for Pro tier."""
+    raw = os.getenv("GUMROAD_PRODUCT_IDS")
+    if raw is None or not raw.strip():
+        raw = os.getenv("GUMROAD_PRODUCT_ID", "")
+    return [p.strip() for p in raw.split(",") if p.strip()]
 
+
+def _is_active_gumroad_purchase(result: dict) -> bool:
+    """Return True if Gumroad verify response represents an active, non-refunded purchase."""
     if not result.get("success"):
         return False
-
     purchase = result.get("purchase", {})
     if purchase.get("refunded") or purchase.get("chargebacked"):
         return False
     if purchase.get("subscription_ended_at") or purchase.get("subscription_failed_at"):
         return False
-
     return True
+
+
+async def verify_pro_key_via_gumroad(key: str) -> bool:
+    """Verify license key against all configured Gumroad product IDs / permalinks."""
+    product_ids = get_gumroad_product_ids()
+    permalinks = get_gumroad_product_permalinks()
+
+    # Build verification targets: explicit product_ids first (if configured), then permalinks
+    targets: list[dict[str, str]] = []
+    for pid in product_ids:
+        targets.append({"product_id": pid})
+    for permalink in permalinks:
+        targets.append({"product_permalink": permalink})
+
+    if not targets:
+        return False
+
+    async with httpx.AsyncClient(timeout=5.0) as client:
+        for target in targets:
+            data = {
+                **target,
+                "license_key": key,
+                "increment_uses_count": "false",
+            }
+            try:
+                resp = await client.post(GUMROAD_VERIFY_URL, data=data)
+                if resp.status_code == 404:
+                    # Key does not belong to this product; try next product
+                    continue
+                resp.raise_for_status()
+                result = resp.json()
+            except Exception:
+                continue
+
+            if result.get("success"):
+                # Key matched this product: return active status immediately
+                return _is_active_gumroad_purchase(result)
+
+    return False
 
 
 async def check_license(request: Request) -> LicenseCheckResult:

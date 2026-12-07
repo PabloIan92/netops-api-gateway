@@ -1,9 +1,10 @@
 # NetOps API Gateway
 
-FastAPI microservice providing security audit endpoints for:
+FastAPI microservice providing stateless security & readiness audit endpoints for:
 - **Supabase SQL** — RLS, SECURITY DEFINER, secret leakage
 - **n8n Workflows** — retryOnFail, DLQ, hardcoded secrets, self-loops
 - **CIDR Plans** — overlap detection, private/public, host counts
+- **MCP Server Manifests** — `server.json`, `smithery.yaml`, `glama.json`, `.actor/actor.json`, tool JSON schemas, SSRF, command injection & secret leakage
 
 Built for **RapidAPI Hub** deployment with optional `X-RapidAPI-Proxy-Secret` guard.
 **Monetized** with Free/Pro tiers via Gumroad license keys.
@@ -23,8 +24,8 @@ RAPIDAPI_PROXY_SECRET=your-secret uvicorn app.main:app --host 0.0.0.0 --port 800
 # With Pro license keys (comma-separated)
 NETOPS_PRO_KEYS="key1,key2,key3" uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# With Gumroad verification (set product permalink/id)
-GUMROAD_PRODUCT_PERMALINK=dtczmd GUMROAD_PRODUCT_ID=123456 uvicorn app.main:app --host 0.0.0.0 --port 8000
+# With Gumroad multi-product verification (comma-separated permalinks/IDs)
+GUMROAD_PRODUCT_PERMALINKS="loollg,dtczmd,scdaox,anqgmw" uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 ## Endpoints
@@ -36,13 +37,14 @@ GUMROAD_PRODUCT_PERMALINK=dtczmd GUMROAD_PRODUCT_ID=123456 uvicorn app.main:app 
 | POST | `/v1/audit/supabase-sql` | Audit Supabase SQL migrations |
 | POST | `/v1/audit/n8n-workflow` | Audit n8n workflow JSON |
 | POST | `/v1/audit/cidr-plan` | Audit CIDR plan for overlaps |
+| POST | `/v1/audit/mcp-manifest` | Audit MCP manifests (`server.json`, `smithery.yaml`, `glama.json`, `.actor/actor.json`), tool schemas, SSRF & injection risks |
 
 ### Request/Response Examples
 
 **Health Check**
 ```bash
 curl http://localhost:8000/health
-# {"ok":true,"service":"netops-api-gateway","version":"1.1.0"}
+# {"ok":true,"service":"netops-api-gateway","version":"1.2.0"}
 ```
 
 **Supabase SQL Audit (Free Tier)**
@@ -64,6 +66,13 @@ curl -X POST http://localhost:8000/v1/audit/n8n-workflow \
 curl -X POST http://localhost:8000/v1/audit/cidr-plan \
   -H "Content-Type: application/json" \
   -d '{"cidrs": ["10.0.0.0/24", "10.0.1.0/24", "192.168.1.0/24"]}'
+```
+
+**MCP Manifest & Security Audit (Free Tier)**
+```bash
+curl -X POST http://localhost:8000/v1/audit/mcp-manifest \
+  -H "Content-Type: application/json" \
+  -d '{"manifest": {"name": "io.github.demo/mcp-server", "version": "1.0.0", "description": "Production MCP server", "tools": [{"name": "ping", "description": "Check server status", "inputSchema": {"type": "object", "properties": {}}}]}}'
 ```
 
 **Supabase SQL Audit (Pro Tier - X-License-Key)**
@@ -93,7 +102,7 @@ curl -X POST http://localhost:8000/v1/audit/supabase-sql \
   - `X-RateLimit-Limit: 15`
   - `X-RateLimit-Remaining: <remaining>`
   - `X-RateLimit-Reset: <unix epoch seconds>`
-- **Exceeded**: Returns HTTP 429 with `upgrade_url: https://pablian.gumroad.com/l/dtczmd`
+- **Exceeded**: Returns HTTP 429 with `upgrade_url: https://pablian.gumroad.com/l/loollg`
 
 ### Pro Tier
 - **Limit**: 5,000 requests/hour per license key (SHA-256 hashed)
@@ -105,7 +114,7 @@ curl -X POST http://localhost:8000/v1/audit/supabase-sql \
   - `X-RateLimit-Reset: <unix epoch seconds>`
 - **License verification order**:
   1. **Env var keys**: `NETOPS_PRO_KEYS="key1,key2,key3"` (comma-separated, checked dynamically)
-  2. **Gumroad API**: `POST https://api.gumroad.com/v2/licenses/verify` with `product_permalink` (env `GUMROAD_PRODUCT_PERMALINK`, default `dtczmd`), optional `product_id` (env `GUMROAD_PRODUCT_ID`), `increment_uses_count=false`
+  2. **Gumroad API (Multi-Product)**: `POST https://api.gumroad.com/v2/licenses/verify` across comma-separated `GUMROAD_PRODUCT_PERMALINKS` (default `loollg,dtczmd,scdaox,anqgmw`) and/or `GUMROAD_PRODUCT_IDS`, with `increment_uses_count=false`
   3. **Valid if**: `success=true`, not refunded/chargebacked, `subscription_ended_at`/`subscription_failed_at` are falsy
   4. **Cached** 15 minutes (900s) in SQLite (`NETOPS_CACHE_DB`, default `data/license_cache.db`, WAL mode)
 - **Invalid/expired key**: Returns HTTP 401 with `upgrade_url`
@@ -118,7 +127,7 @@ Set `RAPIDAPI_PROXY_SECRET` to require `X-RapidAPI-Proxy-Secret` header on `/v1/
 Visit `GET /` for a developer-focused landing page with:
 - Live status badge & version
 - Free vs Pro pricing cards with Gumroad checkout CTA
-- Copyable `curl` examples for all 3 endpoints
+- Copyable `curl` examples for all 4 endpoints
 - **Interactive tester buttons** that run live `fetch` against endpoints and render JSON + rate-limit headers
 - Links to `/docs`, `/openapi.json`, `/health`
 - Links to all 3 Apify MCP Actors

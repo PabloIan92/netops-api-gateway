@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "NetOps API Gateway",
-    "description": "Security audit APIs for Supabase SQL, n8n workflows, and CIDR planning",
-    "version": "1.1.0"
+    "description": "Security & readiness audit APIs for Supabase SQL, n8n workflows, CIDR plans, and MCP server manifests",
+    "version": "1.2.0"
   },
   "paths": {
     "/health": {
@@ -109,6 +109,44 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CIDRPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit/mcp-manifest": {
+      "post": {
+        "summary": "Audit Mcp",
+        "operationId": "audit_mcp_v1_audit_mcp_manifest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MCPManifestRequest"
               }
             }
           },
@@ -267,9 +305,96 @@
         ],
         "title": "HealthResponse"
       },
+      "MCPManifestRequest": {
+        "properties": {
+          "manifest": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifest",
+            "description": "MCP server manifest JSON (object or raw JSON string, e.g. server.json)"
+          },
+          "smithery_yaml": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smithery Yaml",
+            "description": "Optional smithery.yaml content (YAML string or parsed object)"
+          },
+          "glama_json": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Glama Json",
+            "description": "Optional glama.json content (object or raw JSON string)"
+          },
+          "actor_json": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Json",
+            "description": "Optional .actor/actor.json content (object or raw JSON string)"
+          },
+          "tools": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tools",
+            "description": "Optional explicit list of MCP tool definitions to audit"
+          }
+        },
+        "type": "object",
+        "title": "MCPManifestRequest"
+      },
       "N8nWorkflowRequest": {
         "properties": {
           "workflow": {
+            "additionalProperties": true,
             "type": "object",
             "title": "Workflow",
             "description": "n8n workflow JSON"

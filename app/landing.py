@@ -1,4 +1,4 @@
-"""Developer Landing Page for NetOps API Gateway v1.1.0"""
+"""Developer Landing Page for NetOps API Gateway v1.2.0"""
 
 import html
 from fastapi import APIRouter, Request
@@ -35,7 +35,7 @@ LANDING_HTML_TEMPLATE = """
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NetOps API Gateway v1.1.0</title>
+  <title>NetOps API Gateway v1.2.0</title>
   <style>
     :root {
       --bg: #090d12;
@@ -434,7 +434,7 @@ LANDING_HTML_TEMPLATE = """
           <span class="status-dot" aria-hidden="true"></span>
           <span>Operational</span>
         </span>
-        <span class="version-tag">v1.1.0</span>
+        <span class="version-tag">v1.2.0</span>
       </div>
       <span style="font-size: 0.75rem; color: var(--text-dim); font-family: var(--font-mono);">Stateless · OpSec-0</span>
     </header>
@@ -448,7 +448,7 @@ LANDING_HTML_TEMPLATE = """
           <div class="pricing-price">$0<span class="pricing-period">/month</span></div>
           <ul class="pricing-features">
             <li><span class="check">✓</span> 15 requests/hour per IP</li>
-            <li><span class="check">✓</span> All 3 audit endpoints</li>
+            <li><span class="check">✓</span> All 4 audit endpoints</li>
             <li><span class="check">✓</span> Rate limit headers included</li>
             <li><span class="cross">✗</span> No license key required</li>
           </ul>
@@ -460,12 +460,12 @@ LANDING_HTML_TEMPLATE = """
           <div class="pricing-price">$19<span class="pricing-period">/month</span></div>
           <ul class="pricing-features">
             <li><span class="check">✓</span> 5,000 requests/hour</li>
-            <li><span class="check">✓</span> All 3 audit endpoints</li>
+            <li><span class="check">✓</span> All 4 audit endpoints</li>
             <li><span class="check">✓</span> Rate limit headers included</li>
-            <li><span class="check">✓</span> License key via header</li>
+            <li><span class="check">✓</span> Instant Gumroad License Key</li>
           </ul>
           <p style="font-size: 0.75rem; color: var(--text-dim); margin-bottom: 1rem;">Pass <code>X-License-Key</code> or <code>Authorization: Bearer &lt;key&gt;</code></p>
-          <a href="https://pablian.gumroad.com/l/dtczmd" target="_blank" rel="noopener" class="btn btn-primary">Get Pro License →</a>
+          <a href="https://pablian.gumroad.com/l/loollg" target="_blank" rel="noopener" class="btn btn-primary">Get Pro License →</a>
         </div>
       </div>
     </section>
@@ -533,6 +533,26 @@ LANDING_HTML_TEMPLATE = """
             </div>
           </div>
         </div>
+
+        <div class="card">
+          <h2><span class="tag">[MCP]</span> MCP Manifest &amp; Security Audit</h2>
+          <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1rem;">Validates server.json, smithery.yaml, glama.json, .actor/actor.json, tool schemas, SSRF &amp; command injection</p>
+
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method">POST</span>
+              <span class="path">/v1/audit/mcp-manifest</span>
+            </div>
+            <div class="curl-box">
+              <button class="copy-btn" onclick="copyCurl(this, 'mcp')">Copy</button>
+              <code id="curl-mcp">__CURL_MCP__</code>
+            </div>
+            <div class="tester">
+              <button class="tester-btn" onclick="testEndpoint(this, 'mcp')">Test Live</button>
+              <div class="tester-output" id="output-mcp"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -564,11 +584,19 @@ LANDING_HTML_TEMPLATE = """
           <h3><a href="https://apify.com/pabloian92/mcp-supabase-rls-auditor" target="_blank">MCP Supabase RLS Auditor</a></h3>
           <p>Apify Actor for Supabase RLS auditing via MCP</p>
         </div>
+        <div class="link-card">
+          <h3><a href="https://pablian.gumroad.com/l/voenjr" target="_blank">MCP Server Launch Kit v1 ($29)</a></h3>
+          <p>Node + Python MCP templates, SSRF guard &amp; manifest auditor CLI</p>
+        </div>
+        <div class="link-card">
+          <h3><a href="https://pablian.gumroad.com/l/smojj" target="_blank">Sovereign AI Mesh &amp; Council Kit ($39)</a></h3>
+          <p>Multi-provider failover router, 4-Chair Grand Council &amp; Cloud-Edge Vault</p>
+        </div>
       </div>
     </section>
 
     <footer>
-      <p>NetOps API Gateway v1.1.0 — Part of NetOps Automation Global by <a href="https://github.com/PabloIan92" target="_blank" rel="noopener">PabloIan92</a></p>
+      <p>NetOps API Gateway v1.2.0 — Part of NetOps Automation Global by <a href="https://github.com/PabloIan92" target="_blank" rel="noopener">PabloIan92</a></p>
       <p style="margin-top: 0.5rem;">MIT License · <a href="https://github.com/PabloIan92/netops-api-gateway" target="_blank" rel="noopener">Source on GitHub</a></p>
     </footer>
   </div>
@@ -607,6 +635,9 @@ LANDING_HTML_TEMPLATE = """
       } else if (type === 'n8n') {
         endpoint = "/v1/audit/n8n-workflow";
         body = { workflow: { nodes: [{ id: "1", type: "n8n-nodes-base.errorTrigger", name: "Error Trigger" }], connections: {} } };
+      } else if (type === 'mcp') {
+        endpoint = "/v1/audit/mcp-manifest";
+        body = { manifest: { name: "io.github.demo/mcp-server", version: "1.0.0", description: "Demo MCP server", tools: [{ name: "ping", description: "Check service health status.", inputSchema: { type: "object", properties: {} } }] } };
       } else {
         endpoint = "/v1/audit/cidr-plan";
         body = { cidrs: ["10.0.0.0/24", "10.0.1.0/24"] };
@@ -667,10 +698,15 @@ async def landing_page(request: Request):
   -H "Content-Type: application/json" \\
   -d '{{"cidrs": ["10.0.0.0/24", "10.0.1.0/24", "192.168.1.0/24"]}}' '''
 
+    curl_mcp = f'''curl -X POST {base_url}/v1/audit/mcp-manifest \\
+  -H "Content-Type: application/json" \\
+  -d '{{"manifest": {{"name": "io.github.demo/mcp-server", "version": "1.0.0", "description": "Production MCP server", "tools": [{{"name": "health_check", "description": "Return server health status", "inputSchema": {{"type": "object", "properties": {{}}}}}}]}}}}' '''
+
     # Replace placeholders (HTML-escaped to prevent header injection XSS)
     rendered = LANDING_HTML_TEMPLATE
     rendered = rendered.replace("__CURL_SUPABASE__", html.escape(curl_supabase))
     rendered = rendered.replace("__CURL_N8N__", html.escape(curl_n8n))
     rendered = rendered.replace("__CURL_CIDR__", html.escape(curl_cidr))
+    rendered = rendered.replace("__CURL_MCP__", html.escape(curl_mcp))
 
     return HTMLResponse(content=rendered)
