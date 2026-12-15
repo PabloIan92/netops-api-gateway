@@ -1,16 +1,11 @@
 # Secure Your Infrastructure with NetOps API Gateway
 ## For DevOps, SecOps, and NetOps Teams
-### Transparent Pricing: Free (15 req/hour) and Pro (5,000 req/hour) Tiers
-[Get Started Now](https://pablian.gumroad.com/l/loollg)
-
-NetOps API Gateway is a FastAPI microservice providing stateless security and readiness audit endpoints for Supabase SQL, n8n Workflows, CIDR Plans, and MCP Server Manifests. Built for RapidAPI Hub deployment with optional `X-RapidAPI-Proxy-Secret` guard.
+NetOps API Gateway is a free, open-source solution with optional Pro tier (5,000 req/hour) for advanced security and readiness audit needs. [Get Started Now](https://pablian.gumroad.com/l/loollg) with transparent pricing.
 
 ## Quick Start
+Run NetOps API Gateway locally in under 60 seconds:
 ```bash
-# Install dependencies
 pip install -r requirements.txt
-
-# Run locally (no auth required)
 uvicorn app.main:app --reload
 ```
 ## Endpoints
