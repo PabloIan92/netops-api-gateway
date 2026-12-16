@@ -84,7 +84,7 @@ SUPABASE_RULES = {
 }
 
 # Regex patterns for detection
-PATTERN_RLS_DISABLED = re.compile(r"CREATE\s+TABLE\s+(?:public\.)?(\w+)\s*\([^)]*\);", re.IGNORECASE)
+PATTERN_RLS_DISABLED = re.compile(r"CREATE\s+TABLE\s+(?:public\.)?(\w+)\s*\([^)]*\)\s*;", re.IGNORECASE | re.DOTALL)
 PATTERN_RLS_ENABLE = re.compile(r"ENABLE\s+ROW\s+LEVEL\s+SECURITY", re.IGNORECASE)
 PATTERN_POLICY_USING_TRUE = re.compile(r"USING\s*\(\s*true\s*\)", re.IGNORECASE)
 PATTERN_POLICY_WITH_CHECK_TRUE = re.compile(r"WITH\s+CHECK\s*\(\s*true\s*\)", re.IGNORECASE)
@@ -147,7 +147,7 @@ def audit_supabase_sql(sql: str) -> AuditResponse:
         if PATTERN_SECURITY_DEFINER.search(line):
             # Check next few lines for SET search_path
             has_search_path = False
-            for j in range(i, min(i + 10, len(lines))):
+            for j in range(i - 1, min(i - 1 + 10, len(lines))):
                 if PATTERN_SET_SEARCH_PATH.search(lines[j]):
                     has_search_path = True
                     break
@@ -231,7 +231,7 @@ def _flatten_params(obj: Any) -> str:
 
 def audit_n8n_workflow(workflow: dict) -> AuditResponse:
     findings = []
-    nodes = workflow.get("nodes", [])
+    nodes = workflow.get("nodes") or []
     connections = workflow.get("connections", {})
 
     node_types = {n.get("id"): n.get("type", "") for n in nodes}
