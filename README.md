@@ -1,6 +1,6 @@
 # Secure Your Infrastructure with NetOps API Gateway
 ## For DevOps, SecOps, and NetOps Teams
-NetOps API Gateway is a free, open-source solution with optional Pro tier (5,000 req/hour) for advanced security and readiness audit needs. [Get Started Now](https://pablian.gumroad.com/l/loollg) with transparent pricing.
+NetOps API Gateway is a free, open-source solution with optional Pro tier (5,000 req/hour) for advanced security and readiness audit needs, priced at $29 for a one-time license. [Get Started Now](https://pablian.gumroad.com/l/loollg) with transparent pricing.
 
 ## Quick Start
 Run NetOps API Gateway locally in under 60 seconds:
@@ -53,7 +53,7 @@ NetOps API Gateway stores **zero credentials** and executes **locally**. Our ope
 | Feature | Free Tier | Pro Tier |
 |---------|-----------|----------|
 | Requests per hour | 15 | 5,000 |
-| License required | No | Yes |
+| License required | No | Yes ($29 one-time) |
 | Rate limiting | IP-based | License-based |
 
 ### FAQ and Troubleshooting
