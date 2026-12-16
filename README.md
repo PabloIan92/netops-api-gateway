@@ -65,6 +65,20 @@ A: You can authenticate using the `X-License-Key` header or the `Authorization` 
 * Q: What happens if I exceed the rate limit?
 A: If you exceed the rate limit, you will receive an HTTP 429 response with an `upgrade_url` to purchase a Pro license.
 
+## FAQ
+
+### Is NetOps API Gateway free to use?
+Yes. The Free tier runs locally with no license required and allows 15 requests per hour; the Pro tier raises that limit to 5,000 requests per hour with a $29 one-time license.
+
+### Does NetOps API Gateway send my SQL or workflow data to external servers?
+No. All audits execute locally and the gateway stores zero credentials, so your SQL, workflow JSON, and CIDR plans stay on your machine.
+
+### What can NetOps API Gateway audit?
+It audits Supabase SQL migrations (including RLS policies), n8n workflow JSON, CIDR plans for overlaps, and MCP manifests for tool schema, SSRF, and injection risks.
+
+### Where do I get a Pro license?
+Buy a one-time $29 license at https://pablian.gumroad.com/l/loollg, then authenticate requests with the `X-License-Key` header or a Bearer token.
+
 ## Docker and Testing
 ```bash
 # Build and run Docker container
